@@ -12,31 +12,26 @@
 
 ---
 
-## 固件变体
+## 固件
 
-每次构建产出 **两个变体**，发布在同一个 GitHub Release 中：
+每次构建产出 **一个固件**，直接发布到 GitHub Release。产物即 OpenWrt 原生文件名，不做变体后缀：
 
-| 变体 | 说明 | 文件名后缀 |
-|------|------|-----------|
-| **basic** | 纯净版，不含集客 AC 控制器 | `-basic` |
-| **gecoosac-v2** | 含集客 AC 控制器 V2 | `-gecoosac-v2` |
+| 文件 | 场景 |
+|------|------|
+| `openwrt-ipq60xx-generic-zn_m2-squashfs-nand-factory.ubi` | uboot 刷机（约 63-65 MB） |
+| `openwrt-ipq60xx-generic-zn_m2-squashfs-nand-sysupgrade.bin` | 系统升级（约 61-63 MB） |
+| `openwrt-ipq60xx-generic-device-zn-m2.manifest` | 软件包清单（核对精确版本） |
+| `openwrt-ipq60xx-generic-zn_m2-fit-uImage.itb` | 单独的内核镜像，普通刷机用不到 |
+
+另外还会带 `profiles.json`、`sha256sums`。
 
 ---
 
 ## 自动构建 & 更新
 
-- **手动触发**：在 Actions 页面运行 `zn-m2 build`
-- **自动触发**：`check-passwall-update` 每 6 小时检测上游 [Passwall](https://github.com/Openwrt-Passwall/openwrt-passwall) 是否有新版本发布，若有则自动触发构建
-- **Release Tag** 与上游 Passwall 版本号完全一致（如 `26.7.16-1`）
-
-### 增量编译流程
-
-```
-全量 config make download (含 gecoosac)
-  → sed 删 gecoosac → make (basic) → 保存
-  → 恢复 gecoosac config → make (增量, 仅编 gecoosac) → gecoosac-v2
-  → 两套固件一起发布
-```
+- **手动触发**：Actions 页面运行 `zn-m2 build`
+- **自动触发**：每天 03:23（CST）检测上游 [Passwall](https://github.com/Openwrt-Passwall/openwrt-passwall) 是否有新 Release、以及 [passwall-packages](https://github.com/Openwrt-Passwall/openwrt-passwall-packages) 是否有新提交，有变化才构建
+- **Release Tag** 与上游 Passwall 版本号一致（如 `26.7.16-1`）
 
 ---
 
@@ -44,30 +39,26 @@
 
 | 分类 | 软件 |
 |------|------|
-| 科学上网 | Passwall (Haproxy / Hysteria / SingBox / Xray)、ChinaDNS-NG |
-| VPN | WireGuard、OpenVPN |
-| DDNS | ddns-scripts (阿里云 / DNSPod) |
-| 内网穿透 | Lucky、NPS |
-| 管理 | ttyd (Web 终端)、htop、bash、curl |
-| 主题 | Argon、Design |
-| 其他 | UPnP、WOL 唤醒、ARP 绑定、coremark / stress-ng |
+| 科学上网 | Passwall（Haproxy / Hysteria / SingBox / Xray / Xray-Plugin）、ChinaDNS-NG、pdnsd |
+| VPN | WireGuard（kmod + wg 命令 + LuCI 协议可建接口）、OpenVPN（命令行，无 Web 界面） |
+| DDNS | ddns-scripts（阿里云 / DNSPod） |
+| 管理 | LuCI（Argon / Design 主题）、bash、curl、htop、unzip |
+| 网络 | UPnP、ARP 绑定、bonding 链路聚合、etherwake 网络唤醒（命令） |
+| 测试 | coremark、stress-ng、tcping |
+
+未集成：ttyd（网页终端）、Lucky / NPS（内网穿透）、网页文件传输、WOL 图形界面。
 
 ---
 
 ## 刷机 & 升级
 
-- 控制台：`192.168.1.1` · 默认密码：`password`
-
-| 场景 | 文件 |
-|------|------|
-| uboot 刷机 | `*factory-basic.ubi` 或 `*factory-gecoosac-v2.ubi` |
-| 系统升级 | `*sysupgrade-basic.bin` 或 `*sysupgrade-gecoosac-v2.bin` |
-| 软件包清单 | `*basic.manifest` 或 `*gecoosac-v2.manifest` |
+- 控制台：`192.168.1.1`
+- 默认密码：空（OpenWrt 默认）。首次登录 LuCI 会提示设置密码，设置前切勿暴露在公网
 
 ---
 
 ## 手动构建
 
 1. Fork 本仓库
-2. 在 Actions 页面选择 `zn-m2 build` → `Run workflow`
+2. Actions 页面选择 `zn-m2 build` → `Run workflow`
 3. 等待约 2-3 小时，构建产物自动发布到 Release
